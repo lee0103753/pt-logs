@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 운동 기록 - PT 회원</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <link rel="stylesheet" href="./css/member.css" />
+</head>
+<body>
+  <header class="member-header">
+    <div class="member-header-inner">
+      <div>
+        <p id="member-date" class="header-date">날짜 불러오는 중...</p>
+        <h1 id="member-greeting" class="header-title">회원님, 오늘도 화이팅!</h1>
+      </div>
+      <button type="button" id="logout-btn" class="btn btn-outline btn-logout">
+        로그아웃
+      </button>
+    </div>
+  </header>
+
+  <main class="member-main">
+    <!-- 로딩 상태 -->
+    <div id="loading-box" class="card state-box" role="status">
+      오늘의 운동 목록을 불러오는 중입니다...
+    </div>
+
+    <!-- 오류 알림 -->
+    <div id="error-box" class="alert alert-error hidden" role="alert"></div>
+
+    <!-- 입력 폼 화면 -->
+    <form id="workout-form" class="hidden" novalidate>
+      <section class="card section-card" aria-labelledby="exercise-section-title">
+        <div class="section-head">
+          <h2 id="exercise-section-title" class="section-title">오늘 한 운동</h2>
+          <span id="selected-count" class="badge badge-inactive">0개 선택</span>
+        </div>
+
+        <div id="exercise-list" class="exercise-grid" role="group" aria-label="운동 항목 목록">
+          <!-- JS로 운동 버튼 렌더링 -->
+        </div>
+
+        <div id="empty-exercises" class="alert alert-info hidden">
+          등록된 운동 항목이 없습니다. 담당 트레이너에게 문의해 주세요.
+        </div>
+      </section>
+
+      <section class="card section-card" aria-labelledby="weight-section-title">
+        <label for="weight-input" id="weight-section-title" class="section-title weight-label">
+          오늘 체중 (선택)
+        </label>
+        <div class="weight-input-wrap">
+          <input
+            id="weight-input"
+            type="number"
+            inputmode="decimal"
+            step="0.1"
+            min="1"
+            max="300"
+            class="input weight-input"
+            placeholder="예: 65.4"
+          />
+          <span class="weight-unit" aria-hidden="true">kg</span>
+        </div>
+        <p class="field-help">측정하지 않았다면 비워두고 운동만 저장할 수 있습니다.</p>
+      </section>
+
+      <div class="sticky-submit">
+        <button type="submit" id="save-btn" class="btn btn-mint btn-block btn-save">
+          저장하기
+        </button>
+      </div>
+    </form>
+
+    <!-- 저장 완료 요약 화면 -->
+    <section id="summary-section" class="card summary-card hidden" aria-labelledby="summary-title">
+      <div class="alert alert-success">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <strong id="summary-title">오늘 기록이 저장되었습니다.</strong>
+          <p id="summary-time" class="summary-time"></p>
+        </div>
+      </div>
+
+      <div class="summary-block">
+        <h3 class="summary-label">완료한 운동</h3>
+        <div id="summary-exercises" class="summary-tags"></div>
+      </div>
+
+      <div class="summary-block">
+        <h3 class="summary-label">오늘 체중</h3>
+        <p id="summary-weight" class="summary-weight">-</p>
+      </div>
+
+      <button type="button" id="edit-btn" class="btn btn-outline btn-block">
+        오늘 기록 수정하기
+      </button>
+    </section>
+  </main>
+
+  <script type="module" src="./js/member.js"></script>
+</body>
+</html>

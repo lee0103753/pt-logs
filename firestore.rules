@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 기본 거부
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isApprovedTrainer() {
+      return isSignedIn()
+        && request.auth.token.role == "trainer"
+        && exists(/databases/$(database)/documents/trainers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/trainers/$(request.auth.uid)).data.active == true;
+    }
+
+    function isActiveMember(memberUid) {
+      return isSignedIn()
+        && request.auth.token.role == "member"
+        && request.auth.uid == memberUid
+        && exists(/databases/$(database)/documents/members/$(memberUid))
+        && get(/databases/$(database)/documents/members/$(memberUid)).data.active == true;
+    }
+
+    function isAssignedTrainer(memberUid) {
+      return isApprovedTrainer()
+        && exists(/databases/$(database)/documents/members/$(memberUid))
+        && get(/databases/$(database)/documents/members/$(memberUid)).data.trainerId == request.auth.uid;
+    }
+
+    // 트레이너 본인 문서 읽기만 허용 (생성은 콘솔/관리자 스크립트)
+    match /trainers/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // 회원 문서 및 하위 컬렉션: 본인(활성 회원) 또는 담당 트레이너만 읽기 허용, 쓰기는 Cloud Functions 전용
+    match /members/{memberUid} {
+      allow read: if isActiveMember(memberUid) || isAssignedTrainer(memberUid);
+      allow write: if false;
+
+      match /exercises/{exerciseId} {
+        allow read: if isActiveMember(memberUid) || isAssignedTrainer(memberUid);
+        allow write: if false;
+      }
+
+      match /records/{dateKey} {
+        allow read: if isActiveMember(memberUid) || isAssignedTrainer(memberUid);
+        allow write: if false;
+      }
+    }
+
+    // 접속 코드 및 로그인 시도 제한 컬렉션: 클라이언트 직접 접근 전면 차단
+    match /memberCodes/{codeDigest} {
+      allow read, write: if false;
+    }
+
+    match /loginAttempts/{attemptKey} {
+      allow read, write: if false;
+    }
+  }
+}

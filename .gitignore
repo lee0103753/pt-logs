@@ -1,0 +1,20 @@
+# Dependencies
+functions/node_modules/
+node_modules/
+
+# Environment variables & secrets
+functions/.env
+.env
+*.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

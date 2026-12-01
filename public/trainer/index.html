@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>트레이너 대시보드 - PT 운동 기록</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <link rel="stylesheet" href="./css/trainer.css" />
+</head>
+<body>
+  <div class="trainer-layout">
+    <!-- 좌측 사이드바 -->
+    <aside class="sidebar" aria-label="트레이너 메뉴">
+      <div class="sidebar-brand">
+        <div class="brand-badge" aria-hidden="true">PT</div>
+        <div>
+          <strong class="brand-name">PT 운동 기록</strong>
+          <p id="trainer-name" class="trainer-name">트레이너</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" id="nav-dashboard" class="nav-item is-active">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" stroke-linejoin="round" />
+          </svg>
+          <span>대시보드 · 통계</span>
+        </button>
+
+        <button type="button" id="nav-manage" class="nav-item">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="9" cy="7" r="4" />
+            <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M19 8v6M22 11h-6" stroke-linecap="round" />
+          </svg>
+          <span>회원 · 코드 관리</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="logout-btn" class="btn btn-outline btn-block">
+          로그아웃
+        </button>
+      </div>
+    </aside>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="trainer-main">
+      <div id="global-error" class="alert alert-error hidden" role="alert"></div>
+
+      <!-- 1. 대시보드 뷰 -->
+      <section id="view-dashboard" aria-labelledby="dashboard-title">
+        <header class="page-header">
+          <div>
+            <h1 id="dashboard-title" class="page-title">회원 운동 현황</h1>
+            <p id="period-label" class="page-subtitle">이번 주 (월~일)</p>
+          </div>
+          <div class="toolbar">
+            <select id="period-select" class="input select-input" aria-label="조회 기간">
+              <option value="this_week">이번 주</option>
+              <option value="last_week">지난주</option>
+              <option value="last_30">최근 30일</option>
+            </select>
+            <input
+              id="search-input"
+              type="search"
+              class="input search-input"
+              placeholder="회원 이름 검색"
+              aria-label="회원 이름 검색"
+            />
+          </div>
+        </header>
+
+        <!-- 상단 요약 카드 -->
+        <div class="summary-grid">
+          <div class="card stat-card">
+            <span class="stat-label">활성 회원</span>
+            <strong id="stat-active-members" class="stat-value">0명</strong>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">기간 내 운동 기록 회원</span>
+            <strong id="stat-recorded-members" class="stat-value">0명</strong>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">기간 내 총 운동 일수 합계</span>
+            <strong id="stat-total-days" class="stat-value">0일</strong>
+          </div>
+        </div>
+
+        <!-- 회원 목록 표 -->
+        <section class="card table-card" aria-label="회원별 주간 현황 목록">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>회원명</th>
+                  <th>상태</th>
+                  <th>운동 일수</th>
+                  <th>이번 주 요일별 (월~일)</th>
+                  <th>최근 체중</th>
+                  <th>마지막 기록일</th>
+                  <th>상세</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-tbody">
+                <tr>
+                  <td colspan="7" class="empty-cell">데이터를 불러오는 중...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 선택 회원 상세 패널 -->
+        <section id="member-detail-card" class="card detail-card hidden" aria-labelledby="detail-member-name">
+          <div class="detail-header">
+            <div>
+              <div class="detail-title-row">
+                <h2 id="detail-member-name" class="detail-title">회원 상세</h2>
+                <span id="detail-member-badge" class="badge badge-active">활성</span>
+              </div>
+              <p id="detail-period-sub" class="text-secondary"></p>
+            </div>
+            <button type="button" id="close-detail-btn" class="btn btn-outline">닫기</button>
+          </div>
+
+          <div class="detail-metrics">
+            <div class="metric-box">
+              <span class="metric-label">선택 기간 운동 일수</span>
+              <strong id="detail-workout-days" class="metric-value">0일</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">최근 측정 체중</span>
+              <strong id="detail-latest-weight" class="metric-value">기록 없음</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">기간 내 체중 변화</span>
+              <strong id="detail-weight-diff" class="metric-value">-</strong>
+            </div>
+          </div>
+
+          <!-- 월~일 요일별 체크 표 -->
+          <div class="detail-subblock">
+            <h3 class="subblock-title">주간 운동 체크 (월~일)</h3>
+            <div id="detail-week-grid" class="week-grid"></div>
+          </div>
+
+          <!-- 체중 변화 그래프 -->
+          <div class="detail-subblock">
+            <h3 class="subblock-title">체중 변화 그래프 (kg)</h3>
+            <div id="weight-chart-empty" class="alert alert-info hidden">
+              선택한 기간에 측정된 체중 기록이 없습니다.
+            </div>
+            <div id="weight-chart-wrap" class="chart-wrap">
+              <canvas id="weight-chart-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- 기간 내 일자별 기록 내역 -->
+          <div class="detail-subblock">
+            <h3 class="subblock-title">기간 내 기록 내역</h3>
+            <div id="detail-record-list" class="record-list"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- 2. 회원 관리 뷰 -->
+      <section id="view-manage" class="hidden" aria-labelledby="manage-title">
+        <header class="page-header">
+          <div>
+            <h1 id="manage-title" class="page-title">회원 · 접속 코드 관리</h1>
+            <p class="page-subtitle">담당 회원을 등록하고 접속 코드와 운동 목록을 관리합니다.</p>
+          </div>
+        </header>
+
+        <!-- 신규 회원 등록 -->
+        <section class="card form-card" aria-labelledby="register-title">
+          <h2 id="register-title" class="subblock-title">신규 회원 등록</h2>
+          <form id="register-form" class="register-form" novalidate>
+            <div class="form-row">
+              <div>
+                <label for="new-member-name" class="label">회원 이름 (1~50자)</label>
+                <input
+                  id="new-member-name"
+                  type="text"
+                  class="input"
+                  maxlength="50"
+                  placeholder="예: 홍길동"
+                  required
+                />
+              </div>
+              <div>
+                <label for="new-member-exercises" class="label">운동 항목 (쉼표로 구분)</label>
+                <input
+                  id="new-member-exercises"
+                  type="text"
+                  class="input"
+                  value="스쿼트, 런지, 플랭크, 스트레칭"
+                />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" id="register-btn" class="btn btn-mint">
+                회원 등록 및 코드 발급
+              </button>
+            </div>
+          </form>
+
+          <!-- 발급된 코드 1회 안내 박스 -->
+          <div id="issued-code-box" class="alert alert-success issued-code-box hidden" role="status">
+            <div class="issued-code-content">
+              <strong id="issued-code-title">접속 코드가 발급되었습니다.</strong>
+              <p class="issued-code-desc">회원에게 아래 코드를 전달해 주세요. (보안상 다시 조회할 수 없습니다)</p>
+              <div class="issued-code-row">
+                <code id="issued-code-value" class="code-pill"></code>
+                <button type="button" id="copy-code-btn" class="btn btn-outline">복사</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 등록 회원 관리 목록 -->
+        <section class="card table-card" aria-label="등록 회원 관리 표">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>회원명</th>
+                  <th>상태</th>
+                  <th>운동 항목</th>
+                  <th>코드 재발급</th>
+                  <th>활성/비활성</th>
+                </tr>
+              </thead>
+              <tbody id="manage-tbody">
+                <tr>
+                  <td colspan="5" class="empty-cell">불러오는 중...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 운동 항목 편집 패널 -->
+        <section id="exercise-editor-card" class="card form-card hidden" aria-labelledby="editor-title">
+          <div class="detail-header">
+            <h2 id="editor-title" class="subblock-title">운동 항목 수정</h2>
+            <button type="button" id="close-editor-btn" class="btn btn-outline">닫기</button>
+          </div>
+          <form id="exercise-editor-form" class="register-form">
+            <div>
+              <label for="editor-exercises-input" class="label">운동 항목 (쉼표로 구분)</label>
+              <input id="editor-exercises-input" type="text" class="input" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" id="save-exercises-btn" class="btn btn-navy">저장하기</button>
+            </div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="./js/trainer.js"></script>
+</body>
+</html>
