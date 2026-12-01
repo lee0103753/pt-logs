@@ -1,6 +1,6 @@
-# PT 회원 운동 기록 웹앱
+# PT 회원 운동 기록 웹앱 (Firebase Spark 무료 요금제 + GitHub Pages)
 
-PRD(`PT_회원_운동기록_웹앱_PRD_수정본.md`)를 기준으로 제작한 **메인 / 회원용 / 강사용** 3단 분리 구조의 플랫 디자인 웹앱입니다.
+PRD(`PT_회원_운동기록_웹앱_PRD_수정본.md`)를 기준으로 제작하고, **Firebase Spark(무료) 요금제**와 **GitHub Pages**에서 Cloud Functions 없이 동작하도록 구성한 플랫 디자인 웹앱입니다.
 
 ## 폴더 구조
 
@@ -13,8 +13,8 @@ PT_logs/
 │  ├─ assets/
 │  │  ├─ css/common.css          # 공통 플랫 디자인 토큰 (그라데이션·그림자 없음)
 │  │  └─ js/
-│  │     ├─ firebase-config.js   # Firebase 프로젝트 설정 [확인 필요]
-│  │     └─ auth-guard.js        # 인증·권한 가드 및 데모/Firebase API
+│  │     ├─ firebase-config.js   # Firebase 프로젝트 설정 (pt-logs)
+│  │     └─ auth-guard.js        # Firebase Auth + Firestore 기반 인증·권한 가드
 │  ├─ member/                    # 회원용 (모바일 우선)
 │  │  ├─ index.html
 │  │  ├─ css/member.css
@@ -23,54 +23,29 @@ PT_logs/
 │     ├─ index.html
 │     ├─ css/trainer.css
 │     └─ js/trainer.js
-├─ functions/
-│  ├─ index.js                   # Cloud Functions (코드 검증·회원 관리·기록 저장)
-│  ├─ package.json
-│  └─ .env.example
-├─ firestore.rules               # Firestore 보안 규칙
+├─ firestore.rules               # Firestore 보안 규칙 (UID·역할 기반 엄격 검증)
 ├─ firestore.indexes.json        # Firestore 인덱스
-└─ firebase.json                 # Hosting(/, /member/, /trainer/), Firestore, Functions 설정
+└─ firebase.json                 # Firebase Hosting / Firestore 설정
 ```
 
-## 1. 바로 미리보기 (로컬 데모 모드)
+## Firebase 콘솔 설정 방법 (Spark 무료 요금제)
 
-`public/assets/js/firebase-config.js`에 실제 Firebase 키가 입력되지 않은 상태에서는 **로컬 데모 모드**로 자동 실행됩니다. (ES Module을 사용하므로 로컬 웹 서버로 실행하세요.)
+1. **Authentication 로그인 방법 활성화**
+   - Firebase Console → **Authentication** → **Sign-in method**
+   - **Google** 사용 설정 (트레이너 로그인용)
+   - **이메일/비밀번호** 사용 설정 (회원 접속 코드 인증용)
+2. **승인 도메인 추가 (GitHub Pages 필수)**
+   - Authentication → **Settings** → **승인된 도메인** → `도메인 추가`
+   - `lee0103753.github.io` 추가
+3. **Firestore 데이터베이스 및 보안 규칙 적용**
+   - **Firestore Database** → **규칙(Rules)** 탭에 `firestore.rules` 파일 내용 전체를 복사·붙여넣기 후 **게시**
+4. **트레이너 관리자 계정 등록**
+   - 먼저 웹앱에서 강사용 Google 로그인을 1회 시도하면 오류 메시지에 본인의 `UID`가 표시됩니다. (또는 Authentication → Users에서 확인)
+   - Firestore Database → 데이터 → `+ 컬렉션 시작`:
+     - 컬렉션 ID: `trainers`
+     - 문서 ID: `본인의_UID`
+     - 필드: `name` (string), `email` (string), `active` (boolean: `true`)
 
-```bash
-# Node.js가 설치되어 있다면:
-npx serve public
-```
+## 무료 요금제(Spark) 제약 안내
 
-- **회원용 테스트 코드**: `DEMO2026PT01` (또는 `DEMO2026PT02`)
-- **강사용 테스트**: `강사용` 탭 → `Google로 로그인` 클릭 시 데모 트레이너로 로그인됩니다.
-
-## 2. 실제 Firebase 연결 및 배포 순서
-
-1. **Firebase 프로젝트 생성** (Firebase Console)
-   - Authentication → 로그인 방법에서 **Google** 활성화
-   - Cloud Firestore 데이터베이스 생성 (리전: `asia-northeast3` 서울 권장)
-   - Cloud Functions 배포를 위해 **Blaze 요금제** 연결 필요 (예산 알림 설정 권장)
-2. **프런트엔드 설정**
-   - `public/assets/js/firebase-config.js`의 `FIREBASE_CONFIG` 값을 실제 프로젝트 값으로 교체
-3. **서버 비밀키 설정**
-   - `functions/.env.example`을 복사해 `functions/.env` 생성 후 `CODE_HMAC_SECRET`에 무작위 비밀키 입력
-4. **패키지 설치 및 배포**
-   ```bash
-   cd functions && npm install && cd ..
-   firebase login
-   firebase use --add
-   firebase deploy
-   ```
-5. **승인 트레이너 등록 [확인 필요]**
-   - 트레이너가 Google 로그인을 1회 시도하거나 Firebase Auth에서 확인한 `UID`로 Firestore `trainers/{uid}` 문서를 생성합니다:
-     - `name`: `"트레이너 이름"`
-     - `email`: `"trainer@example.com"`
-     - `active`: `true`
-     - `createdAt`: (Timestamp)
-
-## 확인 필요 사항 (운영 정책)
-
-- `[확인 필요]` 실제 Firebase 프로젝트 설정값 (`public/assets/js/firebase-config.js`)
-- `[확인 필요]` 사전 승인할 트레이너 UID 및 이메일 목록 (`trainers/{uid}`)
-- `[확인 필요]` 회원 접속 코드 만료 기간 (`functions/index.js`의 `expiresAt` 현재 `null`)
-- `[확인 필요]` 개인정보 보유 기간 및 삭제 정책 (`public/index.html` 하단 고지 문구)
+- **기존 회원 코드 재발급 / 강제 세션 만료**: Firebase Admin SDK(Cloud Functions, Blaze 유료 요금제 필요) 없이 클라이언트에서는 기존 계정의 비밀번호를 바꿀 수 없습니다. 대신 트레이너 화면에서 해당 회원을 **비활성화**하면 Firestore 보안 규칙에 의해 즉시 접근이 차단되며, 새 코드를 발급하려면 신규 회원으로 등록해 주세요.
